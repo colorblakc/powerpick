@@ -135,6 +135,7 @@
     var settings = {
       key: options.key, order_id: options.order_id, amount: options.amount, currency: options.currency,
       name: options.name, description: options.description, prefill: options.prefill || {},
+      image: new URL(root.dataset.logo, window.location.origin).href,
       theme: { color: actionColour() },
       modal: { confirm_close: true, ondismiss: onDismiss },
       // The server confirms the signature, amount and capture status before delivery is promised.

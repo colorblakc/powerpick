@@ -14,5 +14,6 @@
   <button type="submit" class="btn btn--lg btn--block" data-busy>Sign in{% if next == '/checkout/' %} and continue{% endif %}</button>
 </form>
 <p class="auth-alt">New to Power Pick? <a href="{% url 'register' %}">Create an account</a></p>
+<p class="auth-alt">Need staff access? <a href="{% url 'admin_register' %}">Request administrator access</a></p>
 <p class="auth-quiet"><svg class="i i--sm" aria-hidden="true"><use href="#i-shield"/></svg><span>Staff sign in with the same form; you are taken to the workspace. Locked out? <a href="{% url 'page' 'contact' %}">Contact the shop</a>.</span></p>
 {% endblock %}

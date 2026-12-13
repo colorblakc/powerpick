@@ -7,7 +7,7 @@ from django.views.generic import RedirectView
 from django.urls import include, path, re_path
 from django.views.static import serve
 from django.views.decorators.http import require_POST
-from store import accounts, chat, pages, staff, views
+from store import accounts, chat, pages, staff, staff_registration, views
 
 # Each address maps to the function that reads or changes its part of the shop.
 urlpatterns = [
@@ -19,6 +19,7 @@ urlpatterns = [
     path("products/<int:pk>/review/", views.add_review, name="add_review"),
     path("products/<int:pk>/review/delete/", views.delete_review, name="delete_review"),
     path("accounts/register/", accounts.register, name="register"),
+    path("accounts/register/admin/", staff_registration.register_admin, name="admin_register"),
     path("accounts/login/", accounts.StoreLoginView.as_view(), name="login"),
     path("accounts/logout/", require_POST(auth.LogoutView.as_view()), name="logout"),
     path("accounts/password/", login_required(accounts.StorePasswordChangeView.as_view()), name="password_change"),
@@ -37,6 +38,8 @@ urlpatterns = [
     path("payments/", include("store.gateway_urls")),
     path("assistant/ask/", chat.ask, name="chat_ask"),
     path("staff/", staff.dashboard, name="dashboard"),
+    path("staff/admin-applications/", staff_registration.applications, name="staff_applications"),
+    path("staff/admin-applications/<int:pk>/approve/", staff_registration.approve, name="staff_application_approve"),
     path("staff/products/", staff.products, name="staff_products"),
     path("staff/products/new/", staff.product_new, name="staff_product_new"),
     path("staff/products/<int:pk>/", staff.product_edit, name="staff_product_edit"),

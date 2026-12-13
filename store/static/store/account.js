@@ -18,7 +18,7 @@
     });
   });
 
-  // Live rule hints. The server still checks everything, including common passwords.
+  // Live rule hints; the server also validates passwords on submission.
   document.querySelectorAll("[data-password-form]").forEach(function (form) {
     var rules = form.querySelector("[data-pw-rules]");
     var first = form.querySelector("input[autocomplete=new-password]");

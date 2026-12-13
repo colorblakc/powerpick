@@ -21,7 +21,6 @@
     <li data-rule="length" data-min="8"><span class="tick"><svg class="i i--sm" aria-hidden="true"><use href="#i-check"/></svg></span>At least 8 characters<span class="sr-only" data-state> (checked when you submit)</span></li>
     <li data-rule="numeric"><span class="tick"><svg class="i i--sm" aria-hidden="true"><use href="#i-check"/></svg></span>Not only numbers<span class="sr-only" data-state> (checked when you submit)</span></li>
     <li data-rule="match"><span class="tick"><svg class="i i--sm" aria-hidden="true"><use href="#i-check"/></svg></span>Both entries match<span class="sr-only" data-state> (checked when you submit)</span></li>
-    <li class="server"><span class="tick"><svg class="i i--sm" aria-hidden="true"><use href="#i-check"/></svg></span>Not a common password or too like your name or username (checked when you submit)</li>
   </ul>
   {% include 'store/_account_field.html' with field=form.phone hint="Used for delivery. You can add or change it later." %}
   <button type="submit" class="btn btn--lg btn--block" data-busy>Create account</button>

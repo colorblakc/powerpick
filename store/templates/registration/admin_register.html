@@ -1,0 +1,19 @@
+{% extends "store/_auth_shell.html" %}
+{% block title %}Request administrator access · Power Pick{% endblock %}
+{% block ink_title %}Help manage Power Pick.{% endblock %}
+{% block form_side %}
+<h1 id="auth-title">Request administrator access</h1>
+<p class="lede">The store administrator must approve your request before you can sign in.</p>
+{% include 'store/_account_errors.html' with form=form title="Check your details and try again." %}
+<form method="post" class="auth-fields" novalidate data-password-form>
+  {% csrf_token %}
+  <div class="two">{% include 'store/_account_field.html' with field=form.first_name %}{% include 'store/_account_field.html' with field=form.last_name %}</div>
+  {% include 'store/_account_field.html' with field=form.email %}
+  {% include 'store/_account_field.html' with field=form.username %}
+  {% include 'store/_account_field.html' with field=form.password1 password=True %}
+  {% include 'store/_account_field.html' with field=form.password2 password=True %}
+  {% include 'store/_account_field.html' with field=form.phone %}
+  <button type="submit" class="btn btn--lg btn--block" data-busy>Submit request</button>
+</form>
+<p class="auth-alt">Already have an account? <a href="{% url 'login' %}">Sign in</a></p>
+{% endblock %}

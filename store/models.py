@@ -6,7 +6,7 @@ from django.db import models
 class AdminProfile(models.Model):
     """Staff contact details; Django authentication remains the credential authority."""
     id = models.BigAutoField(primary_key=True, db_column="a_id")
-    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, db_column="a_user_id")
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, db_column="a_login_id")
     name = models.CharField(max_length=120, blank=True, db_column="a_name")
     gender = models.CharField(max_length=1, blank=True, db_column="a_gender")
     phone = models.CharField(max_length=16, blank=True, db_column="a_phone")
@@ -30,7 +30,7 @@ AVATAR_CHOICES = [(f"{prefix}{number}", f"{label} {number}")
 class Profile(models.Model):
     """Saved delivery details belong to one login and can change between orders."""
     id = models.BigAutoField(primary_key=True, db_column="c_id")
-    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, db_column="c_user_id")
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, db_column="c_login_id")
     # `address` is the formatted text of the fields below, kept so older code and records still read it.
     address = models.TextField(max_length=500, blank=True, db_column="c_addrs")
     phone = models.CharField(max_length=16, blank=True, db_column="c_phone")
@@ -180,3 +180,55 @@ class Review(models.Model):
     class Meta:
         constraints = [models.UniqueConstraint(fields=["product", "user"], name="one_review_per_customer")]
         ordering = ["-created"]
+
+
+def _diagram_alias(field):
+    """Expose the names used on the ER diagram without duplicating stored values."""
+    return property(lambda self: getattr(self, field),
+                    lambda self, value: setattr(self, field, value))
+
+
+# The project's existing Django API keeps its descriptive names; these aliases
+# provide the exact labels in the submitted diagram on model instances.
+for _model, _mapping in (
+    (AdminProfile, {"a_id": "id", "a_login_id": "user_id", "a_name": "name",
+                    "a_gender": "gender", "a_phone": "phone", "a_addrs": "address"}),
+    (Profile, {"c_id": "id", "c_login_id": "user_id", "c_name": "name",
+               "c_gender": "gender", "c_phone": "phone", "c_addrs": "address", "c_city": "city"}),
+    (Product, {"p_id": "id", "p_name": "name", "p_category": "category_id",
+               "p_price": "price", "p_description": "description", "p_stock": "stock", "p_image": "image"}),
+    (Order, {"o_id": "id", "o_total_amt": "total", "o_date": "created",
+             "o_status": "status", "o_phone": "phone"}),
+    (Payment, {"pay_id": "id", "o_id": "order_id", "pay_amount": "amount",
+               "pay_method": "method", "pay_status": "status", "pay_date": "created"}),
+    (FAQ, {"chat_id": "id", "chat_rules": "rules", "chat_question": "question", "chat_response": "answer"}),
+):
+    for _alias, _field in _mapping.items():
+        setattr(_model, _alias, _diagram_alias(_field))
+
+# Credentials are kept by Django's user record. Never create a second plaintext
+# password column; the diagram's password attribute exposes the stored hash.
+AdminProfile.a_email = property(lambda self: self.user.email)
+AdminProfile.a_password = property(lambda self: self.user.password)
+Profile.c_email = property(lambda self: self.user.email)
+
+
+def _customer_id(user):
+    try:
+        return user.profile.pk
+    except Profile.DoesNotExist:
+        return None
+
+
+Order.c_id = property(lambda self: _customer_id(self.user))
+Payment.c_id = property(lambda self: _customer_id(self.order.user))
+Order.o_quantity = property(lambda self: sum(item.quantity for item in self.items.all()))
+
+
+def _single_order_product_id(order):
+    """A multi-product order has no single p_id; all products live in items."""
+    ids = list(order.items.values_list("product_id", flat=True)[:2])
+    return ids[0] if len(ids) == 1 else None
+
+
+Order.p_id = property(_single_order_product_id)

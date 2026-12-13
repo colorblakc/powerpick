@@ -1,0 +1,17 @@
+{% extends 'store/staff_base.html' %}
+{% block staff_title %}Administrator requests{% endblock %}
+{% block staff_content %}
+<div class="staff-page">
+  <h1>Administrator requests</h1>
+  <p>Review requests for access to the staff workspace.</p>
+  {% for applicant in applicants %}
+  <section class="card">
+    <h2>{{ applicant.get_full_name|default:applicant.username }}</h2>
+    <p>Username: {{ applicant.username }}<br>Email: {{ applicant.email }}<br>Requested: {{ applicant.date_joined|date:"j M Y" }}</p>
+    <form method="post" action="{% url 'staff_application_approve' applicant.pk %}">
+      {% csrf_token %}<button class="btn" type="submit">Approve administrator</button>
+    </form>
+  </section>
+  {% empty %}<p>No pending administrator requests.</p>{% endfor %}
+</div>
+{% endblock %}

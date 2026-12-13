@@ -5,7 +5,7 @@
 {% block styles %}<link rel="stylesheet" href="{% static 'store/cart.css' %}"><link rel="stylesheet" href="{% static 'store/gateway.css' %}">{% endblock %}
 {% block content %}
 {% url 'receipt' order.pk as receipt_url %}
-<div class="wrap flow" id="pay" data-state="{{ state }}"
+<div class="wrap flow" id="pay" data-state="{{ state }}" data-logo="{% static 'store/brand/head-dark.png' %}"
      data-start="{% url 'gateway_start' order.pk %}" data-verify="{% url 'gateway_verify' order.pk %}" data-check="{% url 'gateway_reconcile' order.pk %}"
      data-order="{{ order.pk }}" data-order-url="{% url 'order_detail' order.pk %}" data-receipt-url="{{ receipt_url }}">
   <header class="flow-head">

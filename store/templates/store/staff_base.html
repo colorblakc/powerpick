@@ -26,6 +26,7 @@
       <li><a href="{% url 'staff_customers' %}"{% if section == 'customers' %} aria-current="page"{% endif %}><span class="node"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg></span>Customers</a></li>
       <li><a href="{% url 'staff_faqs' %}"{% if section == 'faqs' %} aria-current="page"{% endif %}><span class="node"><svg class="i" aria-hidden="true"><use href="#i-help"/></svg></span>Assistant FAQs</a></li>
       <li><a href="{% url 'staff_me' %}"{% if section == 'me' %} aria-current="page"{% endif %}><span class="node"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg></span>My profile</a></li>
+      {% if is_staff_approver %}<li><a href="{% url 'staff_applications' %}"{% if section == 'applications' %} aria-current="page"{% endif %}><span class="node"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg></span>Admin requests</a></li>{% endif %}
     </ol>
   </nav>
   <ul class="rail-foot">

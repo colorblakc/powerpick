@@ -65,7 +65,8 @@ def attention_counts():
 
 def render_staff(request, template, section, **context):
     """Add the selected menu section and shared attention counts to a staff page."""
-    context.update(section=section, attention=attention_counts())
+    from .staff_registration import is_approver
+    context.update(section=section, attention=attention_counts(), is_staff_approver=is_approver(request.user))
     return render(request, template, context)
 
 
@@ -504,7 +505,8 @@ def payments_csv(request):
 
 def customer_queryset():
     """Customers only: staff and administrator accounts never appear here."""
-    return User.objects.filter(is_staff=False, is_superuser=False)
+    from .staff_registration import PENDING_GROUP
+    return User.objects.filter(is_staff=False, is_superuser=False).exclude(groups__name=PENDING_GROUP)
 
 
 @staff_required
