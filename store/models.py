@@ -3,6 +3,25 @@ from django.conf import settings
 from django.db import models
 
 
+class AdminProfile(models.Model):
+    """Staff contact details; Django authentication remains the credential authority."""
+    id = models.BigAutoField(primary_key=True, db_column="a_id")
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, db_column="a_user_id")
+    name = models.CharField(max_length=120, blank=True, db_column="a_name")
+    gender = models.CharField(max_length=1, blank=True, db_column="a_gender")
+    phone = models.CharField(max_length=16, blank=True, db_column="a_phone")
+    address = models.TextField(max_length=500, blank=True, db_column="a_addrs")
+    created_at = models.DateTimeField(auto_now_add=True, db_column="a_created_at")
+    updated_at = models.DateTimeField(auto_now=True, db_column="a_updated_at")
+
+    class Meta:
+        db_table = "admin"
+        verbose_name = "admin profile"
+
+    def __str__(self):
+        return self.name or self.user.get_username()
+
+
 AVATAR_CHOICES = [(f"{prefix}{number}", f"{label} {number}")
                   for prefix, label in (("m", "Male avatar"), ("f", "Female avatar"))
                   for number in range(1, 6)] + [("b1", "Botpfp portrait")]
@@ -10,17 +29,23 @@ AVATAR_CHOICES = [(f"{prefix}{number}", f"{label} {number}")
 
 class Profile(models.Model):
     """Saved delivery details belong to one login and can change between orders."""
-    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    id = models.BigAutoField(primary_key=True, db_column="c_id")
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, db_column="c_user_id")
     # `address` is the formatted text of the fields below, kept so older code and records still read it.
-    address = models.TextField(max_length=500, blank=True)
-    phone = models.CharField(max_length=16, blank=True)
-    name = models.CharField(max_length=120, blank=True)
-    line1 = models.CharField(max_length=120, blank=True)
-    line2 = models.CharField(max_length=120, blank=True)
-    city = models.CharField(max_length=60, blank=True)
-    state = models.CharField(max_length=60, blank=True)
-    pincode = models.CharField(max_length=6, blank=True)
-    avatar = models.CharField(max_length=2, choices=AVATAR_CHOICES, blank=True, default="")
+    address = models.TextField(max_length=500, blank=True, db_column="c_addrs")
+    phone = models.CharField(max_length=16, blank=True, db_column="c_phone")
+    name = models.CharField(max_length=120, blank=True, db_column="c_name")
+    line1 = models.CharField(max_length=120, blank=True, db_column="c_line1")
+    line2 = models.CharField(max_length=120, blank=True, db_column="c_line2")
+    city = models.CharField(max_length=60, blank=True, db_column="c_city")
+    state = models.CharField(max_length=60, blank=True, db_column="c_state")
+    pincode = models.CharField(max_length=6, blank=True, db_column="c_pincode")
+    avatar = models.CharField(max_length=2, choices=AVATAR_CHOICES, blank=True, default="", db_column="c_avatar")
+
+    gender = models.CharField(max_length=1, blank=True, db_column="c_gender")
+
+    class Meta:
+        db_table = "customer"
 
     @property
     def avatar_filename(self):
@@ -38,39 +63,47 @@ class Category(models.Model):
 
 
 class Product(models.Model):
+    id = models.BigAutoField(primary_key=True, db_column="p_id")
     # PROTECT prevents deleting a category that still contains products.
-    category = models.ForeignKey(Category, on_delete=models.PROTECT)
-    name = models.CharField(max_length=140, unique=True)
-    brand = models.CharField(max_length=80)
-    description = models.TextField()
-    specs = models.TextField()
-    price = models.DecimalField(max_digits=10, decimal_places=2)
-    stock = models.PositiveIntegerField(default=0)
-    available = models.BooleanField(default=True)
-    image = models.ImageField(upload_to="products/", blank=True)
+    category = models.ForeignKey(Category, on_delete=models.PROTECT, db_column="p_category")
+    name = models.CharField(max_length=140, unique=True, db_column="p_name")
+    brand = models.CharField(max_length=80, db_column="p_brand")
+    description = models.TextField(db_column="p_description")
+    specs = models.TextField(db_column="p_specs")
+    price = models.DecimalField(max_digits=10, decimal_places=2, db_column="p_price")
+    stock = models.PositiveIntegerField(default=0, db_column="p_stock")
+    available = models.BooleanField(default=True, db_column="p_available")
+    image = models.ImageField(upload_to="products/", blank=True, db_column="p_image")
     # Products with the same group name and brand appear together as options.
-    variant_group = models.CharField(max_length=140, blank=True, help_text="Use the same group name for options of the same product and brand.")
-    variant_label = models.CharField(max_length=80, blank=True, help_text="For example, 2.5 mm² or 4 modules.")
+    variant_group = models.CharField(max_length=140, blank=True, help_text="Use the same group name for options of the same product and brand.", db_column="p_variant_group")
+    variant_label = models.CharField(max_length=80, blank=True, help_text="For example, 2.5 mm² or 4 modules.", db_column="p_variant_label")
+
+    class Meta:
+        db_table = "product"
 
     def __str__(self):
         return self.name
 
 
 class Order(models.Model):
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
-    token = models.UUIDField(unique=True)
+    id = models.BigAutoField(primary_key=True, db_column="o_id")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, db_column="o_user_id")
+    token = models.UUIDField(unique=True, db_column="o_token")
     # The delivery details are copied here at checkout, so a later move on the profile does not change old orders.
-    address = models.TextField()
-    phone = models.CharField(max_length=16)
-    name = models.CharField(max_length=120, blank=True)
-    line1 = models.CharField(max_length=120, blank=True)
-    line2 = models.CharField(max_length=120, blank=True)
-    city = models.CharField(max_length=60, blank=True)
-    state = models.CharField(max_length=60, blank=True)
-    pincode = models.CharField(max_length=6, blank=True)
-    created = models.DateTimeField(auto_now_add=True)
-    status = models.CharField(max_length=20, default="Pending")
-    total = models.DecimalField(max_digits=12, decimal_places=2)
+    address = models.TextField(db_column="o_addrs")
+    phone = models.CharField(max_length=16, db_column="o_phone")
+    name = models.CharField(max_length=120, blank=True, db_column="o_name")
+    line1 = models.CharField(max_length=120, blank=True, db_column="o_line1")
+    line2 = models.CharField(max_length=120, blank=True, db_column="o_line2")
+    city = models.CharField(max_length=60, blank=True, db_column="o_city")
+    state = models.CharField(max_length=60, blank=True, db_column="o_state")
+    pincode = models.CharField(max_length=6, blank=True, db_column="o_pincode")
+    created = models.DateTimeField(auto_now_add=True, db_column="o_date")
+    status = models.CharField(max_length=20, default="Pending", db_column="o_status")
+    total = models.DecimalField(max_digits=12, decimal_places=2, db_column="o_total_amt")
+
+    class Meta:
+        db_table = "order"
 
 
 class OrderItem(models.Model):
@@ -83,18 +116,42 @@ class OrderItem(models.Model):
 
 
 class Payment(models.Model):
-    order = models.OneToOneField(Order, on_delete=models.PROTECT)
-    method = models.CharField(max_length=12)
-    status = models.CharField(max_length=20, default="Unpaid")
-    gateway_order = models.CharField(max_length=100, blank=True)
-    reference = models.CharField(max_length=100, blank=True)
+    id = models.BigAutoField(primary_key=True, db_column="pay_id")
+    order = models.OneToOneField(Order, on_delete=models.PROTECT, db_column="o_id")
+    method = models.CharField(max_length=12, db_column="pay_method")
+    status = models.CharField(max_length=20, default="Unpaid", db_column="pay_status")
+    gateway_order = models.CharField(max_length=100, blank=True, db_column="pay_gateway_order")
+    reference = models.CharField(max_length=100, blank=True, db_column="pay_reference")
+
+    amount = models.DecimalField(max_digits=12, decimal_places=2, db_column="pay_amount")
+    created = models.DateTimeField(auto_now_add=True, db_column="pay_date")
+
+    class Meta:
+        db_table = "payment"
+
+    def save(self, *args, **kwargs):
+        # Keep the amount owed with the payment, including code that creates it outside checkout.
+        if self._state.adding and self.amount is None:
+            self.amount = self.order.total
+        super().save(*args, **kwargs)
 
 
 class FAQ(models.Model):
+    id = models.BigAutoField(primary_key=True, db_column="chat_id")
     # Staff can update the assistant's answers without changing the program.
-    category = models.CharField(max_length=80)
-    question = models.CharField(max_length=220, unique=True)
-    answer = models.TextField()
+    category = models.CharField(max_length=80, db_column="chat_category")
+    question = models.CharField(max_length=220, unique=True, db_column="chat_question")
+    answer = models.TextField(db_column="chat_response")
+
+    rules = models.TextField(blank=True, default="", db_column="chat_rules",
+                             help_text="Optional matching keywords for this answer.")
+    status = models.BooleanField(default=True, db_column="chat_status", verbose_name="active")
+    updated_at = models.DateTimeField(auto_now=True, db_column="chat_updated_at")
+    created_at = models.DateTimeField(auto_now_add=True, db_column="chat_created_at")
+
+    class Meta:
+        db_table = "ai_chatbot"
+        verbose_name = "chatbot answer"
 
     def __str__(self):
         return self.question

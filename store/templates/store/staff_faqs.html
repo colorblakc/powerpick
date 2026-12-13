@@ -13,7 +13,9 @@
   <form method="post" action="{% url 'staff_faqs' %}" novalidate>{% csrf_token %}
     {% include 'store/_staff_field.html' with field=new.category hint="Choose an existing category or type a new one." %}
     {% include 'store/_staff_field.html' with field=new.question hint="Write it as a customer would ask it." %}
+    {% include 'store/_staff_field.html' with field=new.rules %}
     {% include 'store/_staff_field.html' with field=new.answer %}
+    <div class="f f--check">{{ new.status }}<label for="{{ new.status.id_for_label }}">Use this answer in the assistant</label></div>
     <div class="form-actions"><button class="btn" type="submit" data-busy>Add answer</button></div>
   </form>
 </details>
@@ -35,7 +37,9 @@
       <form class="faq-body" method="post" action="{% url 'staff_faq_edit' entry.pk %}" novalidate>{% csrf_token %}
         {% include 'store/_staff_field.html' with field=form.category %}
         {% include 'store/_staff_field.html' with field=form.question %}
+        {% include 'store/_staff_field.html' with field=form.rules %}
         {% include 'store/_staff_field.html' with field=form.answer %}
+        <div class="f f--check">{{ form.status }}<label for="{{ form.status.id_for_label }}">Use this answer in the assistant</label></div>
         <div class="form-actions"><button class="btn btn--sm" type="submit" data-busy>Save changes</button>
           <button class="btn btn--danger btn--sm" type="submit" form="faq-del-{{ entry.pk }}">Delete</button></div>
       </form>

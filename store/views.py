@@ -580,7 +580,7 @@ def checkout(request):
                             raise ValueError
                         OrderItem.objects.create(order=order, product=product, name=product.name,
                                                  price=product.price, quantity=qty)
-                    Payment.objects.create(order=order, method=method)
+                    Payment.objects.create(order=order, method=method, amount=total)
             except IntegrityError:
                 existing = Order.objects.filter(user=request.user, token=token).first()
                 if existing:

@@ -284,9 +284,10 @@ def search_products(tokens, ratings, limit=6, pool=None):
 
 
 def faq_scores(tokens, faqs=None):
-    """Score each FAQ by the importance of question words it covers (answer words count less)."""
-    faqs = faqs if faqs is not None else list(FAQ.objects.all())
-    docs = [(f, words(f.question) | words(f.category), words(f.answer)) for f in faqs]
+    """Match active answers using their questions, category and saved keyword rules."""
+    faqs = faqs if faqs is not None else FAQ.objects.filter(status=True)
+    docs = [(f, words(f.question) | words(f.category) | words(f.rules), words(f.answer))
+            for f in faqs if f.status]
     frequency = Counter(t for _, q, a in docs for t in q | a)
     total = max(len(docs), 1)
     idf = lambda t: math.log1p(total / max(frequency.get(t, 0), 1))

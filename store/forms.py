@@ -211,7 +211,7 @@ class RegisterForm(StyledFormMixin, UserCreationForm):
     """Customers only. The field list is explicit, so staff rights can never be posted."""
     first_name = forms.CharField(max_length=150, error_messages={"required": "Enter your first name."})
     last_name = forms.CharField(max_length=150, error_messages={"required": "Enter your last name."})
-    email = forms.EmailField(max_length=254, error_messages={"required": "Enter your email address.",
+    email = forms.EmailField(max_length=100, error_messages={"required": "Enter your email address.",
                                                              "invalid": "Enter a valid email address, for example name@example.com."})
     phone = forms.CharField(max_length=20, required=False)
 
@@ -351,9 +351,12 @@ class AddStockForm(forms.Form):
 class FAQForm(StaffFormMixin, forms.ModelForm):
     class Meta:
         model = FAQ
-        fields = ["category", "question", "answer"]
+        fields = ["category", "question", "rules", "answer", "status"]
+        labels = {"rules": "Matching keywords", "status": "Active answer"}
+        help_texts = {"rules": "Optional words or synonyms customers may use when asking this question."}
         widgets = {"category": forms.TextInput(attrs={"list": "faq-categories", "autocomplete": "off"}),
-                   "answer": forms.Textarea(attrs={"rows": 4})}
+                   "answer": forms.Textarea(attrs={"rows": 4}),
+                   "rules": forms.Textarea(attrs={"rows": 2})}
         error_messages = {"question": {"unique": "This question already has an entry. Edit that entry instead."}}
 
 
