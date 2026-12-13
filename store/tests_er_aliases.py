@@ -32,10 +32,10 @@ class DiagramAliasTests(TestCase):
         url = reverse("staff_customer", args=[customer.pk])
         self.assertContains(self.client.get(url), '<option value="F" selected>Female</option>', html=True)
         response = self.client.post(url, {"first_name": "Sam", "last_name": "Patil",
-                                          "email": "sam@example.com", "gender": "X"})
+                                          "email": "sam@example.com", "gender": "M"})
         self.assertEqual(response.status_code, 302)
         profile.refresh_from_db()
-        self.assertEqual(profile.c_gender, "X")
+        self.assertEqual(profile.c_gender, "M")
 
     def test_customer_can_save_gender_at_registration_and_clear_it_in_profile(self):
         data = {"first_name": "Asha", "last_name": "Patil", "email": "asha@example.com",
@@ -47,7 +47,7 @@ class DiagramAliasTests(TestCase):
         self.assertEqual(profile.c_gender, "F")
 
         details = dict(section="person", first_name="Asha", last_name="Patil", email="asha@example.com")
-        response = self.client.post(reverse("profile"), dict(details, gender="invalid"))
+        response = self.client.post(reverse("profile"), dict(details, gender="X"))
         self.assertContains(response, "Select a valid choice")
         profile.refresh_from_db()
         self.assertEqual(profile.c_gender, "F")

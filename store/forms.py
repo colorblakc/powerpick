@@ -8,7 +8,7 @@ from django.contrib.auth.models import User
 from .address import CITY_RE, PHONE_MESSAGE, PIN_RE, STATES, cities_for, clean_phone, format_address
 from .models import AdminProfile, FAQ, Category, Product, Profile, Review
 
-GENDER_CHOICES = [("", "Prefer not to say"), ("F", "Female"), ("M", "Male"), ("X", "Another gender")]
+GENDER_CHOICES = [("", "Prefer not to say"), ("F", "Female"), ("M", "Male")]
 
 
 class DeliveryForm(forms.ModelForm):
