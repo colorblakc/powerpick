@@ -45,6 +45,7 @@
           {% include 'store/_account_field.html' with field=person.last_name %}
         </div>
         {% include 'store/_account_field.html' with field=person.email %}
+        {% if person.gender %}{% include 'store/_account_field.html' with field=person.gender %}{% endif %}
         <button type="submit" class="btn" data-busy>Save personal details</button>
       </form>
     </div>

@@ -10,7 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.views.decorators.http import require_POST
 
-from .forms import (AccountForm, LoginForm, ProfileDeliveryForm, RegisterForm,
+from .forms import (AccountForm, CustomerRegisterForm, LoginForm, ProfileDeliveryForm,
                     StyledPasswordChangeForm)
 from .models import AVATAR_CHOICES, Order, Product, Profile
 
@@ -65,7 +65,7 @@ def register(request):
     """Create a customer account and sign them in with their new credentials."""
     if request.user.is_authenticated:
         return redirect("profile")
-    form = RegisterForm(request.POST or None)
+    form = CustomerRegisterForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
             user = form.save()
@@ -95,7 +95,10 @@ def profile(request):
     section = request.POST.get("section", "")
     posted = request.method == "POST"
     # Each section saves on its own. A post that names no section saves both forms together.
-    person = AccountForm(request.POST if posted and section in ("", "person") else None, instance=request.user)
+    person = AccountForm(request.POST if posted and section in ("", "person") else None,
+                         instance=request.user, initial={"gender": saved.gender})
+    if request.user.is_staff:
+        del person.fields["gender"]
     # The address is only checked when the Delivery section is saved (or a sectionless post carries one).
     wants_delivery = section == "delivery" or (section == "" and "line1" in request.POST)
     delivery = ProfileDeliveryForm(request.POST if posted and wants_delivery else None, instance=saved)
@@ -105,6 +108,9 @@ def profile(request):
             with transaction.atomic():
                 for form in checks:
                     form.save()
+                if person.is_bound and "gender" in request.POST and "gender" in person.cleaned_data:
+                    saved.gender = person.cleaned_data["gender"]
+                    saved.save(update_fields=["gender"])
             messages.success(request, "Delivery details saved. Checkout will use them." if section == "delivery"
                              else "Personal details saved." if section == "person" else "Your details have been saved.")
             return redirect(reverse("profile") + {"person": "#details", "delivery": "#delivery"}.get(section, ""))

@@ -6,7 +6,9 @@ from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm, Us
 from django.contrib.auth.models import User
 
 from .address import CITY_RE, PHONE_MESSAGE, PIN_RE, STATES, cities_for, clean_phone, format_address
-from .models import FAQ, Category, Product, Profile, Review
+from .models import AdminProfile, FAQ, Category, Product, Profile, Review
+
+GENDER_CHOICES = [("", "Prefer not to say"), ("F", "Female"), ("M", "Male"), ("X", "Another gender")]
 
 
 class DeliveryForm(forms.ModelForm):
@@ -252,12 +254,21 @@ class RegisterForm(StyledFormMixin, UserCreationForm):
         user.is_staff = user.is_superuser = False
         if commit:
             user.save()
-            Profile.objects.update_or_create(user=user, defaults={"phone": self.cleaned_data.get("phone", "")})
+            defaults = {"phone": self.cleaned_data.get("phone", "")}
+            if "gender" in self.cleaned_data:
+                defaults["gender"] = self.cleaned_data["gender"]
+            Profile.objects.update_or_create(user=user, defaults=defaults)
         return user
+
+
+class CustomerRegisterForm(RegisterForm):
+    gender = forms.ChoiceField(choices=GENDER_CHOICES, required=False)
 
 
 class AccountForm(StyledFormMixin, CustomerForm):
     """Personal details on the profile page."""
+
+    gender = forms.ChoiceField(choices=GENDER_CHOICES, required=False)
 
     class Meta(CustomerForm.Meta):
         pass
@@ -361,7 +372,9 @@ class FAQForm(StaffFormMixin, forms.ModelForm):
 
 
 class StaffCustomerForm(StaffFormMixin, CustomerForm):
-    """Name and email only. Permissions and active state change through their own buttons."""
+    """Personal details. Permissions and active state use their own actions."""
+
+    gender = forms.ChoiceField(choices=GENDER_CHOICES, required=False)
 
 
 class StaffDeliveryForm(StaffFormMixin, DeliveryForm):
@@ -398,6 +411,24 @@ class StaffProfileForm(StaffFormMixin, forms.ModelForm):
     class Meta:
         model = User
         fields = ["first_name", "last_name", "email"]
+
+
+class AdminContactForm(StaffFormMixin, forms.ModelForm):
+    gender = forms.ChoiceField(choices=GENDER_CHOICES, required=False)
+    phone = forms.CharField(label="Phone number", max_length=20, required=False,
+                            widget=forms.TextInput(attrs={"autocomplete": "tel", "inputmode": "tel"}))
+
+    class Meta:
+        model = AdminProfile
+        fields = ["gender", "phone", "address"]
+        widgets = {"address": forms.Textarea(attrs={"rows": 3, "autocomplete": "street-address"})}
+
+    def clean_phone(self):
+        value = self.cleaned_data["phone"]
+        number = clean_phone(value)
+        if value and number is None:
+            raise forms.ValidationError(PHONE_MESSAGE)
+        return number or ""
 
 
 class StaffPasswordForm(StaffFormMixin, PasswordChangeForm):

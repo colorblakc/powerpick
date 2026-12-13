@@ -8,7 +8,7 @@
 <div class="split">
   <div>
     <form method="post" novalidate>{% csrf_token %}
-      {% if form.errors %}<div class="notice notice--fault form-error-summary" role="alert"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><div><b>Your details were not saved.</b> Fix the fields marked below.</div></div>{% endif %}
+      {% if form.errors or contact.errors %}<div class="notice notice--fault form-error-summary" role="alert"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><div><b>Your details were not saved.</b> Fix the fields marked below.</div></div>{% endif %}
       <section class="panel" aria-labelledby="me-h">
         <h2 id="me-h">Your details</h2>
         <div class="field-pair">
@@ -16,6 +16,11 @@
           {% include 'store/_staff_field.html' with field=form.last_name %}
         </div>
         {% include 'store/_staff_field.html' with field=form.email hint="Used for account recovery and shown to colleagues." %}
+        <div class="field-pair">
+          {% include 'store/_staff_field.html' with field=contact.gender %}
+          {% include 'store/_staff_field.html' with field=contact.phone %}
+        </div>
+        {% include 'store/_staff_field.html' with field=contact.address %}
         <button class="btn" type="submit" data-busy><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Save details</button>
       </section>
     </form>

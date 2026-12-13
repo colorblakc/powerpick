@@ -26,9 +26,9 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_GET, require_POST
 
-from .forms import (AddStockForm, CategoryForm, FAQForm, StaffCustomerForm, StaffDeliveryForm, StaffPasswordForm,
-                    StaffProductForm, StaffProfileForm, StockForm)
-from .models import Category, FAQ, Order, OrderItem, Payment, Product, Profile
+from .forms import (AddStockForm, AdminContactForm, CategoryForm, FAQForm, StaffCustomerForm, StaffDeliveryForm,
+                    StaffPasswordForm, StaffProductForm, StaffProfileForm, StockForm)
+from .models import AdminProfile, Category, FAQ, Order, OrderItem, Payment, Product, Profile
 
 LOW_STOCK = 5          # at or below this many units a product counts as low
 PAGE_SIZE = 25
@@ -530,11 +530,13 @@ def customer(request, pk):
     """Show and edit one customer’s personal and delivery details together."""
     person = get_object_or_404(customer_queryset(), pk=pk)
     profile = Profile.objects.filter(user=person).first() or Profile(user=person)
-    form = StaffCustomerForm(request.POST or None, instance=person)
+    form = StaffCustomerForm(request.POST or None, instance=person, initial={"gender": profile.gender})
     delivery = StaffDeliveryForm(request.POST or None, instance=profile)
     if request.method == "POST" and form.is_valid() and delivery.is_valid():
         with transaction.atomic():
             form.save()
+            if "gender" in request.POST:
+                profile.gender = form.cleaned_data["gender"]
             delivery.save()
         messages.success(request, "Customer details saved.")
         return redirect("staff_customer", pk=pk)
@@ -617,12 +619,19 @@ def faq_delete(request, pk):
 @staff_required
 def me(request):
     """Allow a staff member to update their own account details."""
+    profile, _ = AdminProfile.objects.get_or_create(
+        user=request.user, defaults={"name": request.user.get_full_name()[:120]})
     form = StaffProfileForm(request.POST or None, instance=request.user)
-    if request.method == "POST" and form.is_valid():
-        form.save()
+    contact = AdminContactForm(request.POST or None, instance=profile)
+    if request.method == "POST" and form.is_valid() and contact.is_valid():
+        with transaction.atomic():
+            fields = [name for name in contact.fields if name in request.POST]
+            if fields:
+                contact.save(commit=False).save(update_fields=[*fields, "updated_at"])
+            form.save()
         messages.success(request, "Your details are saved.")
         return redirect("staff_me")
-    return render_staff(request, "store/staff_me.html", "me", form=form)
+    return render_staff(request, "store/staff_me.html", "me", form=form, contact=contact)
 
 
 @method_decorator(staff_required, name="dispatch")
