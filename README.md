@@ -97,7 +97,39 @@ Open <http://127.0.0.1:8000/> for the shop and <http://127.0.0.1:8000/staff/> fo
 
 `seed_demo` is safe to run again: it adds missing records, keeps staff edits and refreshes unedited seeded FAQ answers.
 
-**Windows:** create the environment with `py -m venv .venv`, activate it with `.venv\Scripts\activate`, and copy the settings file with `copy .env.example .env`. The other commands are the same.
+### Windows local setup
+
+Install Python 3.9 or newer and Git for Windows, then open **PowerShell** and run:
+
+```powershell
+git clone https://github.com/colorblakc/powerpick.git
+cd powerpick
+
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env
+```
+
+Open `.env` in a text editor. Keep `DJANGO_DEBUG=true` for local use. Remove or leave blank the placeholder Razorpay and Groq values unless you have your own keys. Set `STAFF_USERNAME=admin` so the staff account created below can approve administrator registrations.
+
+```powershell
+# Prepare the local SQLite database and demo catalogue
+.\.venv\Scripts\python.exe manage.py migrate
+.\.venv\Scripts\python.exe manage.py seed_demo
+
+# Optional: add sample product reviews
+.\.venv\Scripts\python.exe manage.py seed_reviews
+
+# Create the designated staff account; enter its password when prompted
+.\.venv\Scripts\python.exe manage.py create_staff --username admin --email you@example.com
+
+# Start the local development server
+.\.venv\Scripts\python.exe manage.py runserver
+```
+
+Replace the example email with your own. Open [the shop](http://127.0.0.1:8000/) or [the staff workspace](http://127.0.0.1:8000/staff/) and sign in with the account you created. The designated staff account can approve new administrator requests; customers can register without approval. Press **Ctrl+C** in PowerShell to stop the server.
+
+For later runs, open PowerShell in the project folder and run `.\.venv\Scripts\python.exe manage.py runserver`. These commands call the virtual environment's Python directly, so PowerShell activation and execution-policy changes are unnecessary. To reset an existing account password, use `.\.venv\Scripts\python.exe manage.py changepassword admin`; changing `STAFF_PASSWORD` in `.env` does not reset an existing account.
 
 **What works without keys:** browsing, cart, accounts, cash on delivery and the staff workspace need no keys at all. Without Razorpay keys the online payment page shows a "payments unavailable" message. Without a Groq key the assistant answers from the local FAQ and catalogue.
 
