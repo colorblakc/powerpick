@@ -4,6 +4,7 @@ All data is synthetic and Django creates an isolated test database. These tests
 never migrate or write the developer's db.sqlite3.
 """
 from decimal import Decimal
+from unittest.mock import patch
 from uuid import uuid4
 
 from django.apps import apps
@@ -86,6 +87,22 @@ class SchemaCompatibilityTests(TestCase):
         other = get_user_model().objects.create_user(username="other_schema_customer", password=PASSWORD)
         self.client.force_login(other)
         self.assertEqual(self.client.get(reverse("order_detail", args=[order.pk])).status_code, 404)
+
+    @override_settings(SECURE_CROSS_ORIGIN_OPENER_POLICY="same-origin")
+    @patch("store.gateway.credentials", return_value=("rzp_test_example", "test-secret"))
+    def test_razorpay_popup_policy_applies_only_when_checkout_can_open(self, credentials):
+        self.client.force_login(self.user)
+        order = Order.objects.create(user=self.user, token=uuid4(), total=Decimal("100.00"))
+        payment = Payment.objects.create(order=order, method="Razorpay")
+        url = reverse("gateway_page", args=[order.pk])
+        header = "Cross-Origin-Opener-Policy"
+
+        self.assertEqual(self.client.get(url)[header], "same-origin-allow-popups")
+        self.assertEqual(self.client.get(reverse("home"))[header], "same-origin")
+
+        payment.status = "Paid"
+        payment.save(update_fields=["status"])
+        self.assertEqual(self.client.get(url)[header], "same-origin")
 
     def test_cancel_returns_stock_once_and_paid_review_join_remains_valid(self):
         order = self.checkout()

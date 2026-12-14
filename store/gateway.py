@@ -266,9 +266,13 @@ def page(request, pk):
         state = "ready" if configured else "config"
     else:
         state = "closed"
-    return render(request, "store/gateway.html", {
+    response = render(request, "store/gateway.html", {
         "payment": payment, "order": order, "items": order.items.all(), "state": state,
         "can_pay": state == "ready", "retrying": payment.status == "Failed"})
+    if state == "ready":
+        # Razorpay's bank window needs to stay connected to the checkout that opened it.
+        response["Cross-Origin-Opener-Policy"] = "same-origin-allow-popups"
+    return response
 
 
 @login_required
