@@ -34,8 +34,12 @@ class DeliveryForm(forms.ModelForm):
     # Everything the courier needs; line 2 is the only optional part of the address.
     required_fields = ("name", "phone", "line1", "city", "state", "pincode")
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, account_name=None, **kwargs):
         super().__init__(*args, **kwargs)
+        if account_name is not None:
+            self.fields["name"].disabled = True
+            self.initial["name"] = account_name
+            self.hide_name = True
         attrs = {"name": {"autocomplete": "name", "maxlength": 120},
                  "phone": {"autocomplete": "tel-national", "inputmode": "numeric", "maxlength": 20,
                            "placeholder": "98765 43210"},
@@ -176,6 +180,7 @@ class StyledFormMixin:
     hints = {"username": {"autocomplete": "username", "autocapitalize": "none", "spellcheck": "false"},
              "email": {"autocomplete": "email", "autocapitalize": "none", "spellcheck": "false", "inputmode": "email"},
              "first_name": {"autocomplete": "given-name"}, "last_name": {"autocomplete": "family-name"},
+             "full_name": {"autocomplete": "name"},
              "phone": {"autocomplete": "tel-national", "inputmode": "numeric"},
              "password": {"autocomplete": "current-password"}, "old_password": {"autocomplete": "current-password"},
              "password1": {"autocomplete": "new-password"}, "password2": {"autocomplete": "new-password"},
@@ -211,17 +216,16 @@ class LoginForm(StyledFormMixin, AuthenticationForm):
 
 class RegisterForm(StyledFormMixin, UserCreationForm):
     """Customers only. The field list is explicit, so staff rights can never be posted."""
-    first_name = forms.CharField(max_length=150, error_messages={"required": "Enter your first name."})
-    last_name = forms.CharField(max_length=150, error_messages={"required": "Enter your last name."})
+    full_name = forms.CharField(max_length=120, label="Full name", error_messages={"required": "Enter your full name."})
     email = forms.EmailField(max_length=100, error_messages={"required": "Enter your email address.",
                                                              "invalid": "Enter a valid email address, for example name@example.com."})
     phone = forms.CharField(max_length=20, required=False)
 
     class Meta(UserCreationForm.Meta):
         model = User
-        fields = ("first_name", "last_name", "email", "username")
+        fields = ("full_name", "email", "username")
 
-    field_order = ["first_name", "last_name", "email", "username", "password1", "password2", "phone"]
+    field_order = ["full_name", "email", "username", "password1", "password2", "phone"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -251,10 +255,11 @@ class RegisterForm(StyledFormMixin, UserCreationForm):
 
     def save(self, commit=True):
         user = super().save(commit=False)
+        user.first_name, _, user.last_name = " ".join(self.cleaned_data["full_name"].split()).partition(" ")
         user.is_staff = user.is_superuser = False
         if commit:
             user.save()
-            defaults = {"phone": self.cleaned_data.get("phone", "")}
+            defaults = {"name": user.get_full_name(), "phone": self.cleaned_data.get("phone", "")}
             if "gender" in self.cleaned_data:
                 defaults["gender"] = self.cleaned_data["gender"]
             Profile.objects.update_or_create(user=user, defaults=defaults)
@@ -269,9 +274,22 @@ class AccountForm(StyledFormMixin, CustomerForm):
     """Personal details on the profile page."""
 
     gender = forms.ChoiceField(choices=GENDER_CHOICES, required=False)
+    full_name = forms.CharField(max_length=120, label="Full name")
 
     class Meta(CustomerForm.Meta):
-        pass
+        fields = ["full_name", "email"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.initial["full_name"] = self.instance.get_full_name()
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        user.first_name, _, user.last_name = " ".join(self.cleaned_data["full_name"].split()).partition(" ")
+        if commit:
+            user.save()
+            Profile.objects.filter(user=user).update(name=user.get_full_name())
+        return user
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()

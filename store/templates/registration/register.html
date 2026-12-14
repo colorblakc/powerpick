@@ -9,10 +9,7 @@
 {% include 'store/_account_errors.html' with form=form title="Fix these and create your account." %}
 <form method="post" class="auth-fields" novalidate data-password-form>
   {% csrf_token %}
-  <div class="two">
-    {% include 'store/_account_field.html' with field=form.first_name %}
-    {% include 'store/_account_field.html' with field=form.last_name %}
-  </div>
+  {% include 'store/_account_field.html' with field=form.full_name %}
   {% include 'store/_account_field.html' with field=form.email %}
   {% include 'store/_account_field.html' with field=form.username %}
   {% include 'store/_account_field.html' with field=form.gender %}

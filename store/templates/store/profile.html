@@ -40,10 +40,7 @@
       {% if person.is_bound and person.errors %}{% include 'store/_account_errors.html' with form=person title="Personal details were not saved." %}{% endif %}
       <form method="post" action="{% url 'profile' %}#details" class="auth-fields" novalidate>
         {% csrf_token %}<input type="hidden" name="section" value="person">
-        <div class="two">
-          {% include 'store/_account_field.html' with field=person.first_name %}
-          {% include 'store/_account_field.html' with field=person.last_name %}
-        </div>
+        {% include 'store/_account_field.html' with field=person.full_name %}
         {% include 'store/_account_field.html' with field=person.email %}
         {% if person.gender %}{% include 'store/_account_field.html' with field=person.gender %}{% endif %}
         <button type="submit" class="btn" data-busy>Save personal details</button>

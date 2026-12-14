@@ -1,6 +1,6 @@
 {% load static %}{# The structured Indian address fields. Include with form=<DeliveryForm>. Script: store/address.js #}
 <div class="addr-grid" data-address-form data-cities-url="{% static 'store/india-cities.json' %}">
-  {% include 'store/_addr_field.html' with field=form.name wide=True %}
+  {% if not form.hide_name %}{% include 'store/_addr_field.html' with field=form.name wide=True %}{% endif %}
   {% include 'store/_addr_field.html' with field=form.line1 wide=True hint="House or flat number, building name." %}
   {% include 'store/_addr_field.html' with field=form.line2 wide=True hint="Street, area or landmark." %}
   {% include 'store/_addr_field.html' with field=form.state %}

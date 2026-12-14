@@ -38,7 +38,7 @@ class DiagramAliasTests(TestCase):
         self.assertEqual(profile.c_gender, "M")
 
     def test_customer_can_save_gender_at_registration_and_clear_it_in_profile(self):
-        data = {"first_name": "Asha", "last_name": "Patil", "email": "asha@example.com",
+        data = {"full_name": "Asha Patil", "email": "asha@example.com",
                 "username": "asha", "password1": "BlueCircuit42", "password2": "BlueCircuit42",
                 "gender": "F"}
         response = self.client.post(reverse("register"), data)
@@ -46,7 +46,7 @@ class DiagramAliasTests(TestCase):
         profile = Profile.objects.get(user__username="asha")
         self.assertEqual(profile.c_gender, "F")
 
-        details = dict(section="person", first_name="Asha", last_name="Patil", email="asha@example.com")
+        details = dict(section="person", full_name="Asha Patil", email="asha@example.com")
         response = self.client.post(reverse("profile"), dict(details, gender="X"))
         self.assertContains(response, "Select a valid choice")
         profile.refresh_from_db()

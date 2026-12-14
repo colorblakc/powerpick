@@ -48,7 +48,7 @@ class SchemaCompatibilityTests(TestCase):
         session.save()
         response = self.client.post(reverse("checkout"), {
             "token": token, "expected_total": "396.90", "method": "COD",
-            "name": "Schema Customer", "phone": "9876543210", "line1": "12 Test Road",
+            "phone": "9876543210", "line1": "12 Test Road",
             "line2": "", "city": "Pune", "state": "Maharashtra", "pincode": "411041",
             "save_details": "on",
         })
@@ -59,7 +59,7 @@ class SchemaCompatibilityTests(TestCase):
         for identifier in (self.user.username, self.user.email.upper()):
             self.assertEqual(authenticate(username=identifier, password=PASSWORD), self.user)
         response = self.client.post(reverse("register"), {
-            "first_name": "New", "last_name": "Customer", "username": "new_schema_customer",
+            "full_name": "New Customer", "username": "new_schema_customer",
             "email": "new-schema@example.com", "password1": PASSWORD, "password2": PASSWORD,
             "phone": "9876543210",
         })
@@ -69,10 +69,13 @@ class SchemaCompatibilityTests(TestCase):
         self.assertNotEqual(user.password, PASSWORD)
         self.assertFalse(user.is_staff)
         self.assertEqual(Profile.objects.get(user=user).phone, "9876543210")
+        self.assertEqual(Profile.objects.get(user=user).name, "New Customer")
+        self.assertNotContains(self.client.get(reverse("profile")), 'name="name"')
 
     def test_multi_item_checkout_and_saved_delivery_survive_column_mapping(self):
         order = self.checkout()
         self.assertEqual(order.user, self.user)
+        self.assertEqual(order.name, "Schema Customer")
         self.assertEqual(order.total, Decimal("396.90"))
         self.assertEqual(order.status, "Confirmed")
         self.assertEqual(list(order.items.order_by("product_id").values_list("quantity", flat=True)), [2, 3])
@@ -83,7 +86,10 @@ class SchemaCompatibilityTests(TestCase):
         self.assertEqual(Profile.objects.get(user=self.user).line1, "12 Test Road")
         self.assertEqual(list(Product.objects.order_by("pk").values_list("stock", flat=True)), [8, 5])
         self.assertEqual(self.client.get(reverse("order_detail", args=[order.pk])).status_code, 200)
-        self.assertEqual(self.client.get(reverse("receipt", args=[order.pk])).status_code, 200)
+        self.assertContains(self.client.get(reverse("receipt", args=[order.pk])), "Schema Customer")
+        self.user.first_name = "Changed"
+        self.user.save()
+        self.assertContains(self.client.get(reverse("receipt", args=[order.pk])), "Schema Customer")
         other = get_user_model().objects.create_user(username="other_schema_customer", password=PASSWORD)
         self.client.force_login(other)
         self.assertEqual(self.client.get(reverse("order_detail", args=[order.pk])).status_code, 404)

@@ -10,7 +10,7 @@ class AdministratorRegistrationTests(TestCase):
         User = get_user_model()
         owner = User.objects.create_user(username="owner", password="owner-pass-48", is_staff=True)
         other = User.objects.create_user(username="otherstaff", password="other-pass-48", is_staff=True)
-        data = {"first_name": "New", "last_name": "Manager", "email": "manager@example.com",
+        data = {"full_name": "New Manager", "email": "manager@example.com",
                 "username": "newmanager", "password1": "Secure-654321!", "password2": "Secure-654321!",
                 "phone": ""}
         self.assertEqual(self.client.post(reverse("admin_register"), data).status_code, 302)
@@ -32,7 +32,7 @@ class AdministratorRegistrationTests(TestCase):
         self.assertTrue(self.client.login(username="newmanager", password=data["password1"]))
 
     def test_customer_registration_does_not_require_approval(self):
-        data = {"first_name": "New", "last_name": "Customer", "email": "customer@example.com",
+        data = {"full_name": "New Customer", "email": "customer@example.com",
                 "username": "newcustomer", "password1": "Secure-654321!", "password2": "Secure-654321!",
                 "phone": ""}
         self.assertEqual(self.client.post(reverse("register"), data).status_code, 302)

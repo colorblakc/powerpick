@@ -526,10 +526,8 @@ def _resume_order(order):
 
 def _delivery_form(request, saved):
     """The delivery form, starting from the saved profile and the account's own name."""
-    initial = {}
-    if not (saved and saved.name):
-        initial["name"] = request.user.get_full_name().strip()
-    return DeliveryForm(request.POST or None, instance=saved, initial=initial)
+    return DeliveryForm(request.POST or None, instance=saved,
+                        account_name=request.user.get_full_name().strip())
 
 
 PAYMENT_METHODS = ("COD", "Razorpay")

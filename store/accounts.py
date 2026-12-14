@@ -101,7 +101,8 @@ def profile(request):
         del person.fields["gender"]
     # The address is only checked when the Delivery section is saved (or a sectionless post carries one).
     wants_delivery = section == "delivery" or (section == "" and "line1" in request.POST)
-    delivery = ProfileDeliveryForm(request.POST if posted and wants_delivery else None, instance=saved)
+    delivery = ProfileDeliveryForm(request.POST if posted and wants_delivery else None, instance=saved,
+                                   account_name=request.user.get_full_name().strip())
     if posted:
         checks = [form for form in (person, delivery) if form.is_bound]
         if all(form.is_valid() for form in checks):
